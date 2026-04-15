@@ -1,0 +1,195 @@
+openapi: 3.0.3
+info:
+  title: API Gestion des Ingrédients et Plats
+  description: API REST pour la gestion des ingrédients et des plats (refactorisation TD Spring Boot)
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Serveur local Spring Boot
+
+paths:
+  /ingredients:
+    get:
+      summary: Récupérer la liste de tous les ingrédients
+      description: Retourne la liste de tous les ingrédients enregistrés dans la base de données.
+      responses:
+        '200':
+          description: Liste des ingrédients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ingredient'
+
+  /ingredients/{id}:
+    get:
+      summary: Récupérer un ingrédient par son identifiant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Identifiant de l'ingrédient
+      responses:
+        '200':
+          description: L'ingrédient demandé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+        '404':
+          description: Ingrédient non trouvé
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Ingredient.id=999 is not found"
+
+  /ingredients/{id}/stock:
+    get:
+      summary: Récupérer la valeur du stock d'un ingrédient à une date donnée
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Identifiant de l'ingrédient
+        - name: at
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          description: Date et heure pour laquelle récupérer le stock
+        - name: unit
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [PCS, KG, L]
+          description: Unité du stock (PCS, KG ou L)
+      responses:
+        '200':
+          description: Valeur du stock de l'ingrédient
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockValue'
+        '400':
+          description: Paramètre obligatoire manquant
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Either mandatory query parameter `at` or `unit` is not provided."
+        '404':
+          description: Ingrédient non trouvé
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Ingredient.id=999 is not found"
+
+  /dishes:
+    get:
+      summary: Récupérer la liste de tous les plats
+      description: Retourne la liste de tout les plats avec leurs ingrédient.
+      responses:
+        '200':
+          description: Liste des plats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Dish'
+
+  /dishes/{id}/ingredients:
+    put:
+      summary: Associer ou dissocier des ingrédients à un plat
+      description: Modifie la liste des ingrédients du plat. Le corps de la requête est obligatoire/requird.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Identifiant du plat
+      requestBody:
+        required: true
+        description: Liste des ingrédients à associer ou dissocier
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Ingredient'
+      responses:
+        '200':
+          description: Opération réussie (aucun contenu retourné)
+        '400':
+          description: Corps de requête manquant ou invalide
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Request body is required"
+        '404':
+          description: Plat non trouvé
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Dish.id=999 is not found"
+
+components:
+  schemas:
+    Ingredient:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Tomate"
+        category:
+          type: string
+          example: "Légume"
+        price:
+          type: number
+          format: double
+          example: 2.5
+
+    StockValue:
+      type: object
+      properties:
+        unit:
+          type: string
+          enum: [PCS, KG, L]
+          example: "KG"
+        value:
+          type: number
+          example: 15.5
+
+    Dish:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 10
+        name:
+          type: string
+          example: "Salade Caprese"
+        sellingPrice:
+          type: number
+          format: double
+          example: 12.99
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
